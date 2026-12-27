@@ -1,0 +1,116 @@
+/* As telas imitam o que existe no porto: chapa ondulada pintada e plaqueta de metal. */
+@font-face { font-family: 'Big Shoulders Stencil'; font-weight: 800; src: url('../fontes/big-shoulders-stencil-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; src: url('../fontes/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; src: url('../fontes/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --escuro: #16302f; --claro: #eef2ef; --chapa: #e3e9e5; --tinta-texto: #14292a; --apagado: #4a5f5d;
+  --amarelo: #f0b63c; --risco: #8f3421;
+  --titulo: 'Big Shoulders Stencil', 'Arial Narrow', Impact, sans-serif;
+  --borda: max(16px, 2vw);
+  /* ondas da chapa do contêiner */
+  --ondas: repeating-linear-gradient(90deg, rgba(0,0,0,.15) 0 2px, rgba(255,255,255,.06) 5px 9px, rgba(0,0,0,.04) 12px 14px);
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #b9c7c4; }
+body { font: 16px/1.45 'Atkinson Hyperlegible', system-ui, sans-serif; color: var(--claro); }
+#cena { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline-offset: -4px; }
+#cena:active { cursor: grabbing; }
+button { -webkit-tap-highlight-color: transparent; font: inherit; color: inherit; border: 0; background: none; cursor: pointer; min-height: 44px; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--amarelo); outline-offset: 2px; }
+h2:focus-visible { outline: none; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* Topo */
+header { position: fixed; inset: 0 0 auto; padding: 16px var(--borda); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; pointer-events: none; }
+header button { pointer-events: auto; }
+#inicio { text-align: left; padding: 8px 14px 9px; background: var(--escuro); border-radius: 4px; }
+#inicio:hover { background: #214543; }
+#inicio b { display: block; font: 800 34px/1 var(--titulo); }
+#inicio span { font-size: 14px; }
+.ferramentas { flex: none; display: flex; background: var(--escuro); border-radius: 4px; }
+.ferramentas button { min-width: 46px; display: grid; place-items: center; }
+.ferramentas .com-texto { padding: 0 16px; white-space: nowrap; }
+.ferramentas button:hover { background: rgba(255,255,255,.12); }
+#pausar .c, #pausar.ligado .p { display: none; }
+#pausar.ligado .c { display: block; fill: currentColor; }
+
+/* Capa */
+#capa { position: fixed; inset: auto 0 0; padding: 150px var(--borda) max(34px, 5vh) max(var(--borda), 5vw); background: linear-gradient(transparent, rgba(14,38,37,.84) 62%); pointer-events: none; }
+#capa h1 { font: 800 clamp(76px, 10.5vw, 150px)/.82 var(--titulo); margin: 0 0 18px -4px; }
+#capa p { margin: 0 0 6px; max-width: 36em; font-size: 19px; }
+#capa .fino { font-size: 15px; max-width: 46em; opacity: .86; }
+#capa button, .acao, #parar-seguir { background: var(--amarelo); color: #1b1f16; font-weight: 700; border-radius: 4px; padding: 0 20px; }
+#capa button { margin-top: 16px; min-height: 48px; pointer-events: auto; }
+#capa button:hover, .acao:hover, #parar-seguir:hover { background: #ffcb5c; }
+#estado { margin-top: 16px !important; }
+body:not(.carregando) #estado, .carregando #pular { display: none; }
+.falhou #estado { display: block; font-weight: 700; }
+body:not(.abertura) #capa { opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity .5s, transform .5s, visibility 0s .5s; }
+.abertura header, .abertura footer { visibility: hidden; opacity: 0; }
+header, footer { transition: opacity .6s .25s; }
+
+/* Barra de baixo */
+footer { position: fixed; inset: auto 0 0; padding: 0 var(--borda) 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+#aviso { margin: 0; padding: 7px 14px; background: rgba(22,48,47,.9); border-radius: 4px; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+#doca { display: flex; pointer-events: auto; background: var(--ondas), var(--escuro); border-radius: 4px; padding: 4px; max-width: 100%; }
+#doca button { display: flex; align-items: center; gap: 9px; padding: 0 18px; min-height: 50px; border-radius: 2px; font-weight: 700; }
+#doca button:hover { background: rgba(255,255,255,.14); }
+#doca button[aria-pressed=true] { background: var(--amarelo); color: #1b1f16; }
+
+/* Painel */
+#painel { position: fixed; top: 84px; right: var(--borda); width: 364px; max-height: calc(100% - 190px); display: flex; flex-direction: column; background: var(--chapa); color: var(--tinta-texto); border-radius: 4px; overflow: hidden; box-shadow: 0 14px 34px rgba(12,34,33,.34); }
+.topo { background: var(--ondas), var(--tinta); color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 8px 6px 8px 20px; flex: none; }
+.topo h2 { margin: 0; font: 800 38px/1.05 var(--titulo); }
+.fechar { width: 46px; display: grid; place-items: center; }
+.corpo { padding: 16px 20px 18px; overflow-y: auto; overscroll-behavior: contain; }
+.corpo p { margin: 0 0 14px; }
+.corpo dl { margin: 0; }
+.corpo dl div { padding: 10px 0; border-top: 1px solid #b7c3be; }
+.corpo dl div:last-child { padding-bottom: 0; }
+dt { font-weight: 700; font-size: 14px; color: var(--apagado); }
+.risco dt { color: var(--risco); }
+dd { margin: 1px 0 0; }
+.acao { width: 100%; margin: 0 0 16px; min-height: 48px; }
+.nota, .dica { font-size: 14px; line-height: 1.4; color: var(--apagado); }
+.corpo .nota { margin: 14px 0 0; }
+.codigo { display: flex; gap: 6px; margin-bottom: 8px; }
+.codigo div { background: #fbfcfb; border-radius: 3px; padding: 7px 10px 6px; }
+.codigo b { display: block; font: 800 29px/1 var(--titulo); }
+.codigo span { font-size: 13px; line-height: 1.2; display: block; color: var(--apagado); }
+.numeros div { flex: 1; }
+.corpo .lugar { font-weight: 700; margin-bottom: 4px; }
+
+#seguindo { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: var(--escuro); padding: 5px 5px 5px 18px; border-radius: 4px; white-space: nowrap; }
+
+@media (max-width: 760px) {
+  header { padding: 8px; }
+  #inicio { padding: 7px 11px 8px; }
+  #inicio b { font-size: 27px; }
+  #inicio span { font-size: 13px; line-height: 1.25; display: block; max-width: 11.5em; }
+  .ferramentas .com-texto { padding: 0 12px; font-size: 15px; }
+  #capa { padding-inline: 20px; }
+  #capa p { font-size: 18px; }
+  #capa button { width: 100%; }
+  footer { padding: 0 8px 8px; gap: 8px; }
+  #doca { width: 100%; }
+  #doca button { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; min-height: 58px; font-size: 14px; line-height: 1; }
+  #painel { inset: auto 8px 82px; width: auto; max-height: 46%; }
+  .topo { padding-block: 2px; }
+  .topo h2 { font-size: 31px; }
+  .corpo { padding: 13px 16px 16px; }
+  .com-painel #aviso { display: none; }
+  #seguindo { top: 96px; }
+}
+@media (max-height: 520px) and (min-width: 600px) { /* celular deitado */
+  #capa { padding-top: 60px; padding-bottom: 16px; } #capa h1 { font-size: 80px; margin-bottom: 8px; }
+  #painel { top: 10px; max-height: calc(100% - 20px); width: 320px; z-index: 2; }
+  footer { padding-bottom: 8px; gap: 6px; }
+  .com-painel footer { right: calc(320px + var(--borda)); }
+  .com-painel #doca svg, .com-painel .ferramentas { display: none; }
+  #seguindo { top: 12px; }
+  #doca button { min-height: 44px; padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
