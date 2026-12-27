@@ -42,11 +42,11 @@ header button { pointer-events: auto; }
 #capa h1 { font: 800 clamp(76px, 10.5vw, 150px)/.82 var(--titulo); margin: 0 0 18px -4px; }
 #capa p { margin: 0 0 6px; max-width: 36em; font-size: 19px; }
 #capa .fino { font-size: 15px; max-width: 46em; opacity: .86; }
-#capa button, .acao, #parar-seguir { background: var(--amarelo); color: #1b1f16; font-weight: 700; border-radius: 4px; padding: 0 20px; }
+#capa button, .acao, #faixa-botao, #seguir { background: var(--amarelo); color: #1b1f16; font-weight: 700; border-radius: 4px; padding: 0 20px; }
 #capa button { margin-top: 16px; min-height: 48px; pointer-events: auto; }
-#capa button:hover, .acao:hover, #parar-seguir:hover { background: #ffcb5c; }
+#capa button:hover, .acao:hover, #faixa-botao:hover, #seguir:hover { background: #ffcb5c; }
 #estado { margin-top: 16px !important; }
-body:not(.carregando) #estado, .carregando #pular { display: none; }
+body:not(.carregando) #estado, .carregando .escolhas { display: none; }
 .falhou #estado { display: block; font-weight: 700; }
 body:not(.abertura) #capa { opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity .5s, transform .5s, visibility 0s .5s; }
 .abertura header, .abertura footer { visibility: hidden; opacity: 0; }
@@ -68,8 +68,8 @@ footer { position: fixed; inset: auto 0 0; padding: 0 var(--borda) 18px; display
 .corpo { padding: 16px 20px 18px; overflow-y: auto; overscroll-behavior: contain; }
 .corpo p { margin: 0 0 14px; }
 .corpo dl { margin: 0; }
-.corpo dl div { padding: 10px 0; border-top: 1px solid #b7c3be; }
-.corpo dl div:last-child { padding-bottom: 0; }
+.ficha div { padding: 10px 0; border-top: 1px solid #b7c3be; }
+.ficha div:last-child { padding-bottom: 0; }
 dt { font-weight: 700; font-size: 14px; color: var(--apagado); }
 .risco dt { color: var(--risco); }
 dd { margin: 1px 0 0; }
@@ -83,7 +83,7 @@ dd { margin: 1px 0 0; }
 .numeros div { flex: 1; }
 .corpo .lugar { font-weight: 700; margin-bottom: 4px; }
 
-#seguindo { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: var(--escuro); padding: 5px 5px 5px 18px; border-radius: 4px; white-space: nowrap; }
+#faixa { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; background: var(--escuro); padding: 5px 5px 5px 18px; border-radius: 4px; white-space: nowrap; }
 
 @media (max-width: 760px) {
   header { padding: 8px; }
@@ -93,7 +93,7 @@ dd { margin: 1px 0 0; }
   .ferramentas .com-texto { padding: 0 12px; font-size: 15px; }
   #capa { padding-inline: 20px; }
   #capa p { font-size: 18px; }
-  #capa button { width: 100%; }
+  .escolhas button { flex: 1; padding: 0 8px; }
   footer { padding: 0 8px 8px; gap: 8px; }
   #doca { width: 100%; }
   #doca button { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; min-height: 58px; font-size: 14px; line-height: 1; }
@@ -102,7 +102,7 @@ dd { margin: 1px 0 0; }
   .topo h2 { font-size: 31px; }
   .corpo { padding: 13px 16px 16px; }
   .com-painel #aviso { display: none; }
-  #seguindo { top: 96px; }
+  #faixa { top: 96px; }
 }
 @media (max-height: 520px) and (min-width: 600px) { /* celular deitado */
   #capa { padding-top: 60px; padding-bottom: 16px; } #capa h1 { font-size: 80px; margin-bottom: 8px; }
@@ -110,7 +110,7 @@ dd { margin: 1px 0 0; }
   footer { padding-bottom: 8px; gap: 6px; }
   .com-painel footer { right: calc(320px + var(--borda)); }
   .com-painel #doca svg, .com-painel .ferramentas { display: none; }
-  #seguindo { top: 12px; }
+  #faixa { top: 12px; }
   #doca button { min-height: 44px; padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

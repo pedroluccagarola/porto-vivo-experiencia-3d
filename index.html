@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <title>Porto Vivo</title>
-  <meta name="claude:search" content="Porto Vivo é uma maquete 3D interativa de um terminal de contêineres ao amanhecer, inspirada no Porto de Santos. A pessoa vê um navio atracar, guindastes descarregando e caminhões levando a carga ao pátio, gira a câmera e toca nos objetos para saber o que fazem. Simulador, maquete e explicação de logística de importação em português.">
+  <meta name="claude:search" content="Porto Vivo é uma maquete 3D interativa de um terminal de contêineres ao amanhecer, inspirada no Porto de Santos. A pessoa vê um navio atracar, guindastes descarregando e caminhões levando a carga ao pátio, gira a câmera e toca nos objetos para saber o que fazem. No modo Siga a carga, acompanha um contêiner do pedido de compra ao estoque, com os documentos e as telas do SAP de cada etapa. Simulador, maquete e explicação de logística de importação em português.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Simulação 3D de um terminal de contêineres, inspirada no Porto de Santos.">
   <meta name="theme-color" content="#16302F">
@@ -23,28 +23,36 @@
 
   <section id="capa" aria-label="Apresentação">
     <h1>Porto Vivo</h1>
-    <p>Veja um navio chegar e descubra como a carga sai dele e vai parar no pátio.</p>
+    <p>Escolha um contêiner e vá com ele do navio ao estoque. No caminho, entenda quem cuida da carga e qual documento aparece.</p>
     <p class="fino">Simulação inspirada no Porto de Santos. Empresas, navios e cargas são fictícios.</p>
     <p id="estado" role="status">Montando o porto…</p>
-    <button id="pular" type="button">Ir direto ao porto</button>
+    <div class="escolhas"><button id="comecar" type="button">Seguir uma carga</button><button id="pular" type="button">Explorar o porto</button></div>
   </section>
 
   <aside id="painel" hidden aria-labelledby="painel-titulo">
     <div class="topo"><h2 id="painel-titulo" tabindex="-1"></h2>
       <button class="fechar" type="button" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="corpo"></div>
+    <div class="rodape"></div>
   </aside>
 
-  <div id="seguindo" hidden><span id="seguindo-texto"></span><button id="parar-seguir" type="button">Sair</button></div>
+  <div id="faixa" hidden><span id="faixa-texto" role="status"></span><button id="faixa-botao" type="button"></button></div>
 
   <footer>
     <p id="aviso"></p>
+    <div class="linha-doca">
+    <button id="seguir" type="button">Siga a carga</button>
     <nav id="doca" aria-label="Partes do porto">
       <button type="button" data-tipo="navio" aria-pressed="false"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M2 15h24l-3 6H5zM6 15v-4h5v4M11 15V8h5v7M16 15v-5h5v5"/></svg>Navio</button>
       <button type="button" data-tipo="guindaste" aria-pressed="false"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M8 21V4M14 21V8M2 8h24M8 4l16 4M20 8v5M17.5 13h5v3h-5z"/></svg>Guindaste</button>
       <button type="button" data-tipo="conteiner" aria-pressed="false"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M3 7h22v11H3zM8 10v5M12 10v5M16 10v5M20 10v5"/></svg>Contêiner</button>
       <button type="button" data-tipo="patio" aria-pressed="false"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M3 15h10v6H3zM15 15h10v6H15zM9 7h10v6H9z"/></svg>Pátio</button>
       <button type="button" data-tipo="armazem" aria-pressed="false"><svg viewBox="0 0 28 24" aria-hidden="true"><path d="M3 21V10l11-6 11 6v11zM9 21v-7h10v7"/></svg>Armazém</button>
+    </nav>
+    </div>
+    <nav id="trilha" aria-label="Etapas do Siga a carga" hidden>
+      <div class="trilha-topo"><b id="etapa-nome"></b><button id="sair-guia" type="button">Sair</button></div>
+      <ol id="passos"></ol>
     </nav>
   </footer>
   <script type="module" src="/src/main.js"></script>

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { CAIS_Y, PATIO, PISTA, PORTEINER, ARMAZEM as A, CORES } from '../config.js';
+import { CAIS_Y, PATIO, PISTA, PORTEINER, PORTARIA, ARMAZEM as A, CORES } from '../config.js';
 import { Montador } from '../nucleo/montador.js';
-import { pintura, letreiro, GLSL_RUIDO } from '../nucleo/materiais.js';
+import { pintura, GLSL_RUIDO } from '../nucleo/materiais.js';
 import { pecasCaminhao, PRANCHA_Y } from '../modelos/caminhao.js';
 import { novoConteiner } from '../modelos/conteiner.js';
 
@@ -40,6 +40,10 @@ function pintarPiso(sorteio) {
   for (let v = -84; v < 90; v += 9) ret(v, -41.1, v + 4, -40.9, '#C9C6B4');
   ret(-92, -48, 92, -34, 'rgba(50,55,52,.5)');
 
+  // rua da carreta de estrada: por fora do circuito, até a portaria
+  for (const [x0, z0, x1, z1] of [[-160, -59.4, 130.6, -55.6], [125.4, -59.4, 130.6, -7.4], [125.4, -12.6, 160, -7.4]]) ret(x0, z0, x1, z1, '#585D58');
+  for (let v = -52; v < -12; v += 5) ret(127.9, v, 128.1, v + 2.4, '#D6D3C2');
+
   for (const z of [PORTEINER.zMar, PORTEINER.zTerra]) { // trilhos
     ret(AREA.x0, z - 0.7, AREA.x1, z + 0.7, '#6B6C64'); ret(AREA.x0, z - 0.12, AREA.x1, z + 0.12, '#2B2F2E');
   }
@@ -76,31 +80,6 @@ function criarCais() {
     m.caixa(1.9, 0.3, 1, x, 2.9, 0.45, '#777A74');
     m.cilindro(0.42, 0.34, 0.9, x + 6, CAIS_Y + 0.6, -0.55, CORES.amarelo, 8); // cabeços
     m.cilindro(0.6, 0.6, 0.18, x + 6, CAIS_Y + 1.05, -0.55, CORES.amarelo, 8);
-  }
-  return m.pronto();
-}
-
-function criarArmazem() {
-  const m = new Montador();
-  const { x, z, largura: L, fundo: F, altura: H } = A;
-  const y = CAIS_Y, frente = z + F / 2;
-  m.caixa(L, H, F, x, y + H / 2, z, '#BCC4BE');
-  for (let i = 0; i <= 26; i++) m.caixa(0.35, H - 3, 0.3, x - L / 2 + (i * L) / 26, y + H / 2 + 1.5, frente + 0.1, '#A4AEA8');
-  m.caixa(L + 1, 1.5, F + 1, x, y + H - 0.4, z, CORES.canal);
-  m.caixa(L + 0.4, 1.4, F + 0.4, x, y + 0.7, z, '#6C716B');
-  for (let i = 0; i < 6; i++) {                                  // telhado em dentes, com vidro
-    const cx = x - L / 2 + (i + 0.5) * (L / 6), w = L / 6;
-    m.viga([cx - w / 2, y + H + 0.2, z], [cx + w / 2, y + H + 4, z], F, '#8D9A95', 0.35);
-    m.caixa(0.3, 3.7, F - 1, cx + w / 2, y + H + 2, z, '#34525A');
-    const dente = new THREE.Shape([[-w / 2, 0], [w / 2, 0], [w / 2, 4]].map((p) => new THREE.Vector2(...p)));
-    m.forma(new THREE.ExtrudeGeometry(dente, { depth: 0.3, bevelEnabled: false }), '#A4AEA8', cx, y + H, frente - 0.2);
-  }
-  for (let i = 0; i < 8; i++) {                                  // docas
-    const cx = x - L / 2 + 6.5 + i * 9.3;
-    m.caixa(4.6, 5, 0.5, cx, y + 3.9, frente + 0.1, i === 2 || i === 5 ? '#1E2829' : '#D9DDD6');
-    m.caixa(5.4, 0.5, 2.6, cx, y + 6.9, frente + 1.2, CORES.oxido);
-    for (const d of [-2.6, 2.6]) m.caixa(0.45, 5, 0.9, cx + d, y + 3.9, frente + 0.4, '#1C2020');
-    m.caixa(0.12, 0.05, 15, cx - 4.6, y + 0.06, frente + 8.5, '#D6D3C2');
   }
   return m.pronto();
 }
@@ -166,8 +145,8 @@ function criarDetalhes(sorteio) {
   const m = new Montador();
   const pontosDeLuz = [];
   const y = CAIS_Y;
-  for (const z of [-50.5, -82, -107, -134]) for (const x of [-101, -33, 35, 104]) { // torres de luz
-    if (z === -50.5 && Math.abs(x) > 90) continue;
+  for (const z of [-44.5, -82, -107, -134]) for (const x of [-101, -33, 35, 104]) { // torres de luz
+    if (z === -44.5 && Math.abs(x) > 90) continue;
     m.cilindro(0.22, 0.5, 30, x, y + 15, z, '#8B9591', 8);
     m.cilindro(1.7, 1.7, 0.4, x, y + 30, z, '#6A7471', 10);
     pontosDeLuz.push(x, y + 29.6, z);
@@ -176,8 +155,18 @@ function criarDetalhes(sorteio) {
   m.caixa(26, 9, 14, 146, y + 4.5, -118, '#C5CBC4');
   for (const h of [3, 6.4]) m.caixa(26.2, 1.4, 14.2, 146, y + h, -118, '#2B444B');
   m.caixa(27, 0.6, 15, 146, y + 9.2, -118, CORES.canal);
+  // portaria de saída: cobertura, guarita e a cancela já aberta
+  const { x: gx, z: gz } = PORTARIA;
+  m.caixa(15, 0.8, 8, gx + 2, y + 6.4, gz, CORES.amarelo);
+  m.caixa(15.2, 0.3, 8.2, gx + 2, y + 6.95, gz, CORES.canal);
+  for (const px of [-4.6, 8.6]) for (const pz of [-3, 3]) m.caixa(0.5, 6, 0.5, gx + px, y + 3, gz + pz, CORES.aco);
+  m.caixa(2.4, 2.8, 3.4, gx + 5, y + 1.4, gz, CORES.branco);
+  m.caixa(2.5, 1.1, 2.8, gx + 5, y + 1.9, gz, '#20343A');
+  m.caixa(0.5, 1.1, 0.5, gx + 3.3, y + 0.55, gz + 3, CORES.oxido);
+  m.viga([gx + 3.3, y + 1, gz + 3], [gx + 2.6, y + 5.6, gz + 3], 0.16, CORES.branco);
+
   // pessoas, para dar escala: colete laranja e capacete claro
-  for (const [px, pz] of [[-58, -2.6], [-56.8, -2.3], [-9, -2.4], [27, -2.6], [28.4, -2.8], [72, -2.4], [-70, -36], [-68.6, -36.5], [36, -36.4], [84, -36], [160, -38], [161.5, -37.4], [178, -37]]) {
+  for (const [px, pz] of [[-58, -2.6], [-56.8, -2.3], [-9, -2.4], [27, -2.6], [28.4, -2.8], [72, -2.4], [-70, -36], [-68.6, -36.5], [36, -36.4], [84, -36], [133.6, -29.6], [160, -30], [161.5, -29.4], [174, -40]]) {
     const g = sorteio.entre(0, 3);
     m.caixa(0.45, 0.85, 0.35, px, y + 0.43, pz, '#2A3440', g);
     m.caixa(0.6, 0.7, 0.4, px, y + 1.2, pz, '#E0672A', g);
@@ -220,21 +209,15 @@ export function criarTerminal({ sorteio, frota, horario }) {
   grupo.add(piso, terra, margem, criarMata(sorteio), criarCidade(sorteio));
 
   solido(criarCais());
-  const armazem = solido(criarArmazem());
-  armazem.userData.tipo = 'armazem';
   const entorno = solido(criarEntorno(sorteio));
   entorno.castShadow = false;
   const { geo, pontosDeLuz } = criarDetalhes(sorteio);
   solido(geo);
 
-  const placa = letreiro('ARMAZÉM 4', 3.3, '#1F4A47');
-  placa.position.set(A.x - 14, CAIS_Y + 9.1, A.z + A.fundo / 2 + 0.35);
-  grupo.add(placa);
-
   // Carretas encostadas nas docas, de ré
-  const { cavalo, prancha } = pecasCaminhao();
-  for (const doca of [1, 2, 5, 6]) {
-    const x = A.x - A.largura / 2 + 6.5 + doca * 9.3, z = A.z + A.fundo / 2 + 8;
+  const { cavalo, prancha } = pecasCaminhao('estrada');
+  for (const doca of [1, 5, 6]) {
+    const x = A.doca(doca), z = A.z + A.fundo / 2 + 8;
     for (const [g, dz] of [[cavalo, 7.9], [prancha, 0]]) {
       const m = solido(g);
       m.position.set(x, CAIS_Y, z + dz);
@@ -251,7 +234,7 @@ export function criarTerminal({ sorteio, frota, horario }) {
     new THREE.PointsMaterial({ map: brilho(), color: CORES.sodio, size: 9, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: horario.luzes ?? 0.75 }),
   );
   grupo.add(luzes);
-  return { grupo, armazem };
+  return { grupo };
 }
 
 function brilho() {

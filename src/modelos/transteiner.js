@@ -5,7 +5,7 @@ import { pintura } from '../nucleo/materiais.js';
 
 // TRANSTÊINER (RTG): o pórtico sobre pneus que arruma o pátio.
 // Fica de pernas abertas sobre a pista do caminhão e as pilhas.
-const Z_FRENTE = PISTA.zPatio + 4;
+const Z_FRENTE = PISTA.zPatio + 3.6;
 const Z_TRAS = PATIO.z0 - (PATIO.fileiras - 1) * PATIO.passoZ - 3.4;
 const VIGA = 19;
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './interface/estilo.css';
-import { HORARIOS, NAVIO, PORTEINER, PATIO, CAIS_Y, ARMAZEM, CAIXA } from './config.js';
+import './interface/guia.css';
+import { HORARIOS, PORTEINER, PATIO, CAIS_Y, CAIXA } from './config.js';
 import { criarSorteio } from './nucleo/sorteio.js';
 import { Qualidade } from './nucleo/qualidade.js';
 import { criarCeu, criarUniformesCeu } from './mundo/ceu.js';
@@ -14,11 +15,16 @@ import { criarNavio } from './modelos/navio.js';
 import { Porteiner } from './modelos/porteiner.js';
 import { Transteiner } from './modelos/transteiner.js';
 import { criarCaminhao } from './modelos/caminhao.js';
+import { Armazem } from './modelos/armazem.js';
 import { Operacao, xBaiaNavio } from './operacao/operacao.js';
 import { Chegada } from './operacao/chegada.js';
+import { Jornada } from './operacao/jornada.js';
+import { criarVistas } from './camera/vistas.js';
 import { Diretor } from './camera/diretor.js';
 import { Seletor } from './interface/seletor.js';
-import { Painel, placaCodigo, placaNumeros } from './interface/painel.js';
+import { Painel } from './interface/painel.js';
+import { placaCodigo, placaNumeros } from './interface/placas.js';
+import { Guia, Faixa } from './interface/guia.js';
 import { FICHAS, BASTIDORES } from './dados/textos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -60,12 +66,13 @@ function iniciar() {
   const sorteio = criarSorteio(2041);
   const frota = new Frota(1500);
   const terminal = criarTerminal({ sorteio, frota, horario: h });
+  const armazem = new Armazem(sorteio);
   const vida = criarVida({ gaivotas: !reduzir });
   const navio = criarNavio(sorteio);
   const porteineres = PORTEINER.baias.map((b, i) => new Porteiner(i + 1, xBaiaNavio(b)));
   const transteineres = [new Transteiner(1, -49), new Transteiner(2, 49)];
   const enfeites = PATIO.fundos.map((z, i) => new Transteiner(3 + i, i ? 21 : -63, z - PATIO.z0));
-  cena.add(terminal.grupo, vida.grupo, navio.grupo, frota.malha, ...[...porteineres, ...transteineres, ...enfeites].map((m) => m.grupo));
+  cena.add(terminal.grupo, armazem.grupo, vida.grupo, navio.grupo, frota.malha, ...[...porteineres, ...transteineres, ...enfeites].map((m) => m.grupo));
 
   // --- Operação ------------------------------------------------------------
   const aviso = $('aviso');
@@ -77,7 +84,9 @@ function iniciar() {
   };
   const operacao = new Operacao({ navio, frota, porteineres, transteineres, sorteio, aoAvisar: avisar });
   const caminhoes = operacao.transito.frota.map(() => criarCaminhao());
-  cena.add(...caminhoes.flat());
+  const jornada = new Jornada(operacao);
+  const carreta = criarCaminhao('estrada');
+  cena.add(...caminhoes.flat(), ...carreta);
   const chegada = new Chegada(navio, vida.rebocador, () => {
     operacao.atracado = true;
     avisar('Navio atracado. As lanças dos portêineres descem.', true);
@@ -96,10 +105,13 @@ function iniciar() {
   };
 
   // --- Interface -----------------------------------------------------------
-  let vivo = null; // parte do painel que se atualiza sozinha
+  let vivo = null;    // parte do painel que se atualiza sozinha
+  let marcado = null; // contêiner com as cantoneiras
   const moldura = criarMoldura();
   cena.add(moldura);
-  let marcado = null;
+
+  const posicaoDe = (item) => (item.frota === navio.frota ? navio.grupo.localToWorld(V(item.x, item.y, item.z)) : V(item.x, item.y, item.z));
+  const vistas = criarVistas({ navio, posicaoDe });
 
   const abrirEspaco = (aberto) => {
     const r = $('painel').getBoundingClientRect();
@@ -107,46 +119,62 @@ function iniciar() {
     else if (innerWidth > 760) diretor.abrirEspaco(r.width / 2, 0);
     else diretor.abrirEspaco(0, (innerHeight - r.top) / 2 - 20);
   };
-  const painel = new Painel($('painel'), (aberto) => {
-    document.body.classList.toggle('com-painel', aberto);
-    abrirEspaco(aberto);
-    if (!aberto) { vivo = null; marcado = null; marcarBotao(null); }
-  });
   const marcarBotao = (tipo) => document.querySelectorAll('#doca button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tipo === tipo));
+  const painel = new Painel($('painel'), {
+    aoAbrir() { document.body.classList.add('com-painel'); abrirEspaco(true); },
+    aoFechar(calado) {
+      document.body.classList.remove('com-painel');
+      abrirEspaco(false);
+      vivo = null;
+      marcarBotao(null);
+      if (!guia.ativo) marcado = null;
+      else if (!calado) guia.painelFechado();
+    },
+  });
+  const faixa = new Faixa();
 
+  // --- Siga a carga --------------------------------------------------------
+  const guia = new Guia({
+    jornada, painel, faixa,
+    aoOlhar(j) {
+      marcado = j.item;
+      const { etapa: porEtapa } = vistas;
+      armazem.abrir = j.vista === 'interior' && ['caminhao', 'armazem', 'estoque', 'fatura'].includes(j.etapa);
+      if (j.etapa === 'fim') { marcado = null; armazem.abrir = false; diretor.geral(); }
+      else if (j.trajeto && j.vista === 'interior') diretor.voar(...porEtapa[j.rumo === 'armazem' ? 'interior' : 'estoque']());
+      else if (j.trajeto && j.rumo === 'guindaste') diretor.voar(...vistas.conteiner(j.item));
+      else if (j.trajeto) diretor.voar(...vistas.trajeto(j.item, j.rumo === 'armazem'));
+      else if (j.etapa === 'guindaste') diretor.voar(...vistas.subindo(j.guindaste));
+      else diretor.voar(...porEtapa[j.etapa](j.item));
+    },
+    pular: () => jornada.pular(operar),
+    aoTerminar() { marcado = null; armazem.abrir = false; diretor.geral(); },
+  });
+  const seguirUmaCarga = () => {
+    encerrarAbertura();
+    pararDeSeguir();
+    vivo = null;
+    marcarBotao(null);
+    diretor.voar(...vistas.navio());
+    guia.escolher();
+  };
+
+  // --- Explorar ------------------------------------------------------------
   const pararDeSeguir = () => {
-    $('seguindo').hidden = true;
+    faixa.esconder();
     if (diretor.seguir) diretor.soltar();
   };
-  const seguirCarga = (g) => {
+  const subirCom = (g) => {
     painel.fechar();
-    // a câmera sobe e desce só um pouco: do alto, o porto se abre embaixo da carga
-    const posicao = () => {
-      const { x, y, z } = g.gancho;
-      // em terra, desliza para o meio do guindaste e olha por entre as pernas
-      const emTerra = THREE.MathUtils.smoothstep(-z, -14, 12);
-      return { alvo: V(x, y - 1, z), base: V(x + 15 * emTerra, 27 + (y - 27) * 0.2 - 5 * emTerra, z - 7 * emTerra) };
-    };
-    const { alvo, base } = posicao();
-    diretor.voar(base.add(V(-15, 9, 25)), alvo, posicao);
-    $('seguindo-texto').textContent = `Com o portêiner ${g.numero}`;
-    $('seguindo').hidden = false;
-    $('parar-seguir').focus({ preventScroll: true });
+    diretor.voar(...vistas.subindo(g));
+    faixa.mostrar(`Com o portêiner ${g.numero}`, 'Sair', () => { pararDeSeguir(); diretor.geral(); });
   };
-
   // Um contêiner fácil de ver: na beirada do navio, do lado do canal
   const naBeirada = () => navio.frota.itens.filter((i) => i.x > -10).sort((a, b) => b.z - a.z || b.y - a.y)[0] ?? frota.itens[0];
-  const posicaoDe = (item) => item.frota === navio.frota ? navio.grupo.localToWorld(V(item.x, item.y, item.z)) : V(item.x, item.y, item.z);
-
-  // De onde olhar para cada objeto
-  const VISTAS = {
-    navio: () => { const x = navio.grupo.position.x, z = navio.grupo.position.z; return [V(x + 92, 34, z + 118), V(x + 4, 12, z)]; },
-    guindaste: (g) => [V(g.x - (g.numero === 1 ? 8 : 46), 32, 94), V(g.x, 27, -4)],
-    patio: () => [V(122, 38, -22), V(38, 4, -76)],
-    armazem: () => [V(ARMAZEM.x - 44, 27, 34), V(ARMAZEM.x - 2, 9, ARMAZEM.z + 18)],
-  };
 
   function escolher({ tipo, item, maquina }, mover = true) {
+    if (guia.ativo && !guia.escolhendo) return; // durante a jornada, quem conduz é o guia
+    if (guia.escolhendo) painel.fechar();
     pararDeSeguir();
     encerrarAbertura();
     marcado = null;
@@ -157,19 +185,20 @@ function iniciar() {
       item ??= naBeirada();
       marcado = item;
       vivo = placaCodigo(item);
-      painel.abrir(ficha, { extra: vivo });
-      const alvo = posicaoDe(item).add(V(0, 1.3, 0));
-      // se a pessoa clicou, a vista está livre: basta se aproximar na mesma direção
-      const direcao = clicado ? camera.position.clone().sub(alvo).normalize() : V(0.42, 0.32, 0.85);
-      const distancia = clicado ? Math.min(32, camera.position.distanceTo(alvo)) : 32;
-      if (mover) diretor.voar(direcao.multiplyScalar(distancia).add(alvo), alvo, () => { const p = posicaoDe(item); return { alvo: p, base: p }; });
+      painel.abrir(ficha, { antes: [vivo], acao: { texto: 'Seguir uma carga', fazer: seguirUmaCarga } });
+      const vista = vistas.conteiner(item);
+      if (clicado) { // se a pessoa clicou, a vista está livre: basta se aproximar na mesma direção
+        const dir = camera.position.clone().sub(vista[1]);
+        vista[0] = dir.setLength(Math.min(32, dir.length())).add(vista[1]);
+      }
+      if (mover) diretor.voar(...vista);
+    } else if (tipo === 'guindaste') {
+      maquina ??= porteineres[1];
+      painel.abrir(ficha, { titulo: `${ficha.titulo} ${maquina.numero}`, acao: { texto: 'Subir com a carga', fazer: () => subirCom(maquina) } });
+      if (mover) diretor.voar(...vistas.guindaste(maquina));
     } else {
-      if (tipo === 'guindaste') maquina ??= porteineres[1];
-      painel.abrir(ficha, {
-        titulo: tipo === 'guindaste' ? `${ficha.titulo} ${maquina.numero}` : ficha.titulo,
-        acao: tipo === 'guindaste' ? () => seguirCarga(maquina) : undefined,
-      });
-      if (mover && VISTAS[tipo]) diretor.voar(...VISTAS[tipo](maquina));
+      painel.abrir(ficha);
+      if (mover && vistas[tipo]) diretor.voar(...vistas[tipo]());
     }
     marcarBotao(tipo);
   }
@@ -180,14 +209,17 @@ function iniciar() {
   [...transteineres, ...enfeites].forEach((g) => marcar(g.grupo, 'patio', g));
   caminhoes.flat().forEach((m) => marcar(m, 'caminhao'));
   marcar(navio.grupo, 'navio');
+  marcar(armazem.grupo, 'armazem');
+  marcar(carreta[0], 'carreta');
+  marcar(carreta[1], 'carreta');
   new Seletor(camera, renderer.domElement, [
-    navio.frota.malha, frota.malha, navio.grupo, terminal.armazem, ...porteineres.map((g) => g.grupo),
-    ...transteineres.map((g) => g.grupo), ...enfeites.map((g) => g.grupo), ...caminhoes.flat(),
-  ], (achado) => escolher(achado, achado.tipo !== 'caminhao'));
+    navio.frota.malha, frota.malha, navio.grupo, armazem.grupo, ...porteineres.map((g) => g.grupo),
+    ...transteineres.map((g) => g.grupo), ...enfeites.map((g) => g.grupo), ...caminhoes.flat(), ...carreta,
+  ], (achado) => escolher(achado, !['caminhao', 'carreta'].includes(achado.tipo)));
 
   document.querySelectorAll('#doca button').forEach((b) => b.addEventListener('click', () => escolher({ tipo: b.dataset.tipo })));
-  $('parar-seguir').addEventListener('click', () => { pararDeSeguir(); diretor.geral(); });
-  $('inicio').addEventListener('click', () => { pararDeSeguir(); painel.fechar(); diretor.geral(); });
+  $('seguir').addEventListener('click', seguirUmaCarga);
+  $('inicio').addEventListener('click', () => { if (guia.ativo) guia.sair(); pararDeSeguir(); painel.fechar(); diretor.geral(); });
 
   let pausado = false;
   $('pausar').addEventListener('click', (e) => {
@@ -199,19 +231,22 @@ function iniciar() {
   let desenhos = 0, triangulos = 0;
   $('bastidores').addEventListener('click', () => {
     encerrarAbertura();
+    if (guia.escolhendo) painel.fechar();
     marcarBotao(null);
-    marcado = null;
+    if (!guia.ativo) marcado = null;
     vivo = placaNumeros([
       ['contêineres', () => String(frota.itens.length + navio.frota.itens.length)],
       ['desenhos por quadro', () => String(desenhos)],
       ['quadros por segundo', () => String(Math.min(240, Math.round(1000 / qualidade.ms)))],
     ]);
     const rotulo = () => `Qualidade da imagem: ${qualidade.rotulo}`;
-    painel.abrir(BASTIDORES, { extra: vivo, rotuloAcao: rotulo(), acao: (e) => { qualidade.alternar(); e.currentTarget.textContent = rotulo(); } });
+    painel.abrir(BASTIDORES, { antes: [vivo], acao: { texto: rotulo(), fazer: (e) => { qualidade.alternar(); e.currentTarget.textContent = rotulo(); } } });
   });
   addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!$('seguindo').hidden) $('parar-seguir').click(); else painel.fechar();
+    if (painel.aberto) painel.fechar();
+    else if (guia.ativo) guia.sair();
+    else if (faixa.visivel) faixa.fazer();
   });
 
   // --- Abertura ------------------------------------------------------------
@@ -222,6 +257,8 @@ function iniciar() {
     if (!painel.aberto) diretor.abrirEspaco(0, 0);
   }
   $('pular').addEventListener('click', () => { encerrarAbertura(); chegada.concluir(); diretor.geral(); });
+
+  $('comecar').addEventListener('click', () => { chegada.concluir(); seguirUmaCarga(); });
 
   redimensionar();
   addEventListener('resize', redimensionar);
@@ -237,29 +274,57 @@ function iniciar() {
 
   // --- Um quadro -----------------------------------------------------------
   const agUniformes = agua.material.uniforms;
+  /** Um passo das máquinas. */
+  function operar(dt) {
+    chegada.avancar(dt);
+    operacao.avancar(dt);
+    jornada.avancar(dt);
+  }
+
+  // Durante um trajeto da jornada, as máquinas aceleram: pouco enquanto a carga
+  // anda, muito enquanto ela só espera. Água, nuvens e gaivotas não aceleram.
+  let ritmo = 1;
+  const antesDaCarga = V(0, 0, 0);
+  function ajustarRitmo(dt) {
+    let alvo = 1;
+    if (guia.ativo && jornada.trajeto) {
+      const agora = posicaoDe(jornada.item);
+      const parada = agora.distanceTo(antesDaCarga) < 0.5 * dt * ritmo;
+      antesDaCarga.copy(agora);
+      alvo = jornada.vista === 'interior' ? 2.6 : parada ? 8 : 2.6;
+    }
+    ritmo += (alvo - ritmo) * Math.min(1, dt * (alvo < ritmo ? 8 : 2.5));
+  }
+
   function simular(dt) {
     relogio += dt;
     uCeu.uTempo.value += dt * (reduzir ? 0.15 : 1);
-    chegada.avancar(dt);
-    operacao.avancar(dt);
+    if (reduzir && guia.ativo && jornada.trajeto) jornada.pular(operar); // sem viagem de câmera
+    ajustarRitmo(dt);
+    const passos = Math.ceil(ritmo); // passos curtos, para nada pular uma parada
+    for (let i = 0; i < passos; i++) operar((dt * ritmo) / passos);
     vida.avancar(reduzir ? 0 : relogio, camera.position);
-    operacao.transito.frota.forEach((c, i) => {
-      const [cavalo, prancha] = caminhoes[i];
-      for (const [m, pose] of [[cavalo, c.pose.cavalo], [prancha, c.pose.prancha]]) {
-        m.position.set(pose.x, CAIS_Y, pose.z);
-        m.rotation.y = pose.giro;
+    armazem.aplicar(jornada.recebimento, dt, reduzir);
+    const posar = ([cavalo, prancha], pose) => {
+      for (const [m, p] of [[cavalo, pose.cavalo], [prancha, pose.prancha]]) {
+        m.position.set(p.x, CAIS_Y, p.z);
+        m.rotation.y = p.giro;
       }
-    });
+    };
+    operacao.transito.frota.forEach((c, i) => posar(caminhoes[i], c.pose));
+    posar(carreta, jornada.carreta.pose);
     agUniformes.uNavio.value.set(navio.grupo.position.x, navio.grupo.position.z, chegada.velocidade);
   }
 
   let quadro = 0;
   function desenhar() {
-    moldura.visible = Boolean(marcado?.frota);
+    moldura.visible = Boolean(marcado?.frota) && !armazem.abrir;
     if (moldura.visible) {
       moldura.position.copy(posicaoDe(marcado));
       moldura.position.y += CAIXA.a / 2;
       moldura.rotation.y = marcado.giro;
+      // verde depois da liberação
+      moldura.material.color.set(guia.ativo && jornada.liberada ? '#6BE08D' : '#FFD36B');
     }
     renderer.shadowMap.needsUpdate = qualidade.sombraNesteQuadro(quadro++);
     renderer.info.autoReset = false;
@@ -267,7 +332,7 @@ function iniciar() {
     renderer.render(cena, camera);
     desenhos = renderer.info.render.calls;
     triangulos = renderer.info.render.triangles;
-    if (vivo && quadro % 20 === 0) vivo.atualizar();
+    if (quadro % 12 === 0) { vivo?.atualizar(); guia.atualizar(); }
   }
 
   let antes = performance.now();
@@ -285,7 +350,7 @@ function iniciar() {
   // Atalho usado nos testes de tela: adianta o porto sem esperar
   window.porto = {
     adiantar(segundos) { for (let t = 0; t < segundos; t += 1 / 30) { simular(1 / 30); diretor.avancar(1 / 30); } desenhar(); },
-    escolher, diretor, qualidade, operacao, numeros: () => ({ desenhos, triangulos, ms: qualidade.ms, nivel: qualidade.nivel.nome }),
+    escolher, diretor, qualidade, operacao, jornada, guia, numeros: () => ({ desenhos, triangulos, ms: qualidade.ms, nivel: qualidade.nivel.nome }),
     parar: () => renderer.setAnimationLoop(null),
   };
 }

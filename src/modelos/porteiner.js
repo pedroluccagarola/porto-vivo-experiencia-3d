@@ -99,6 +99,8 @@ export class Porteiner {
     this.altura = 30;     // y da face de baixo do espalhador
     this.angulo = 1.32;   // lança levantada enquanto o navio manobra
     this.carga = null;
+    this.baia = P.baias[numero - 1];   // baia do navio que está descarregando
+    this.alvo = null;
     this.balanco = 0; this.velBalanco = 0; this.troleAntes = this.trole; this.velTrole = 0;
 
     this.grupo = new THREE.Group();

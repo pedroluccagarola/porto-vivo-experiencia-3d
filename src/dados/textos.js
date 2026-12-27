@@ -18,7 +18,6 @@ export const FICHAS = {
       ['Documento', 'Conferência da descarga: número do contêiner, lacre e estado da caixa.'],
       ['Pode dar errado', 'Vento forte para o trabalho. Uma batida vira registro de avaria.'],
     ],
-    acao: 'Subir com a carga',
   },
   conteiner: {
     titulo: 'Contêiner', cor: '#A8452F',
@@ -40,10 +39,19 @@ export const FICHAS = {
   },
   caminhao: {
     titulo: 'Caminhão do terminal', cor: '#5D6A66',
-    texto: 'Só roda aqui dentro. Leva o contêiner do cais ao pátio e volta vazio para buscar o próximo.',
+    texto: 'Só roda dentro do terminal. Leva o contêiner do cais ao pátio e volta vazio para buscar o próximo.',
     linhas: [
       ['Quem cuida', 'O terminal.'],
       ['Pode dar errado', 'Se faltar caminhão, o portêiner fica parado com a carga no ar. Dá para ver isso na cena.'],
+    ],
+  },
+  carreta: {
+    titulo: 'Carreta', cor: '#2F6B66',
+    texto: 'É o caminhão de estrada. Tem hora marcada para entrar, buscar o contêiner liberado e levar ao armazém.',
+    linhas: [
+      ['Quem cuida', 'A transportadora contratada pelo importador.'],
+      ['Documentos', 'Nota fiscal de entrada e CT-e, o conhecimento do transporte rodoviário.'],
+      ['Pode dar errado', 'Perder o horário pode exigir novo agendamento.'],
     ],
   },
   armazem: {
@@ -65,6 +73,7 @@ export const BASTIDORES = {
     ['Contêineres', 'Cada grupo é desenhado de uma vez só, com instancing.'],
     ['Água', 'Reflexo real da cena, ondulado por um shader. Em aparelhos simples, reflete só o céu.'],
     ['Operação', 'Guindastes e caminhões seguem regras e esperam uns pelos outros. Não é um vídeo em repetição.'],
+    ['Fontes', 'Regras de importação conferidas em dezembro de 2026 em páginas da Receita Federal. As telas do SAP são versões simplificadas.'],
     ['Qualidade', 'No modo automático, mede a fluidez e ajusta a imagem ao aparelho. O botão acima troca o modo.'],
   ],
   nota: 'Simulação inspirada no Porto de Santos. Empresas, navios, cargas e códigos são fictícios.',

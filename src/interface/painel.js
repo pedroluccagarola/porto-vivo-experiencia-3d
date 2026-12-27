@@ -1,86 +1,70 @@
-// PAINEL: a "plaqueta" que explica o objeto escolhido.
+// PAINEL: a "plaqueta" que explica o objeto ou a etapa.
 // Usa textContent em tudo, então nenhum texto vira código por engano.
-const el = (tag, classe, texto) => {
+export const el = (tag, classe, texto) => {
   const e = document.createElement(tag);
   if (classe) e.className = classe;
   if (texto !== undefined) e.textContent = texto;
   return e;
 };
+export const botao = (classe, texto, fazer) => {
+  const b = el('button', classe, texto);
+  b.type = 'button';
+  b.addEventListener('click', fazer);
+  return b;
+};
 
 export class Painel {
-  constructor(raiz, aoMudar) {
-    this.raiz = raiz;
-    this.aoMudar = aoMudar;
+  constructor(raiz, { aoAbrir, aoFechar }) {
+    Object.assign(this, { raiz, aoAbrir, aoFechar });
     this.corpo = raiz.querySelector('.corpo');
+    this.rodape = raiz.querySelector('.rodape');
     this.titulo = raiz.querySelector('h2');
+    // sombra no pé do texto enquanto houver mais para ler
+    this.corpo.addEventListener('scroll', () => this.#avisarMais(), { passive: true });
+    addEventListener('resize', () => this.#avisarMais());
     raiz.querySelector('.fechar').addEventListener('click', () => this.fechar());
   }
   get aberto() { return !this.raiz.hidden; }
 
-  /** extra: elemento opcional acima do texto; acao: função do botão da ficha. */
-  abrir(ficha, { titulo = ficha.titulo, extra, acao, rotuloAcao = ficha.acao } = {}) {
+  /**
+   * antes, depois: elementos em volta do texto.
+   * acao: botão no meio da ficha. rodape: botão principal, sempre visível.
+   */
+  abrir(ficha, { titulo = ficha.titulo, antes = [], depois = [], acao, rodape } = {}) {
     if (!this.aberto) this.origem = document.activeElement; // para devolver o foco ao fechar
     this.raiz.style.setProperty('--tinta', ficha.cor);
     this.titulo.textContent = titulo;
-    const partes = [];
-    if (extra) partes.push(extra);
-    partes.push(el('p', 'resumo', ficha.texto));
-    if (rotuloAcao && acao) {
-      const b = el('button', 'acao', rotuloAcao);
-      b.type = 'button';
-      b.addEventListener('click', acao);
-      partes.push(b);
+    const partes = [...antes, el('p', 'resumo', ficha.texto), ...depois];
+    if (acao) partes.push(botao('acao', acao.texto, acao.fazer));
+    if (ficha.linhas.length) {
+      const dl = el('dl', 'ficha');
+      for (const [termo, valor] of ficha.linhas) {
+        const d = el('div', termo === 'Pode dar errado' ? 'risco' : '');
+        d.append(el('dt', '', termo), el('dd', '', valor));
+        dl.append(d);
+      }
+      partes.push(dl);
     }
-    const dl = el('dl');
-    for (const [termo, valor] of ficha.linhas) {
-      const d = el('div', termo === 'Pode dar errado' ? 'risco' : '');
-      d.append(el('dt', '', termo), el('dd', '', valor));
-      dl.append(d);
-    }
-    partes.push(dl);
     if (ficha.nota) partes.push(el('p', 'nota', ficha.nota));
     this.corpo.replaceChildren(...partes);
     this.corpo.scrollTop = 0;
+    this.rodape.replaceChildren(...(rodape ? [botao('acao', rodape.texto, rodape.fazer)] : []));
     this.raiz.hidden = false;
+    this.#avisarMais();
     this.titulo.focus({ preventScroll: true });
-    this.aoMudar(true);
+    this.aoAbrir();
   }
 
-  fechar() {
+  #avisarMais() {
+    const { scrollHeight: h, clientHeight: c, scrollTop: t } = this.corpo;
+    this.raiz.classList.toggle('tem-mais', h - c - t > 12);
+  }
+
+  /** calado: fecha sem avisar, quando quem fecha já sabe o que fazer depois. */
+  fechar(calado = false) {
     if (!this.aberto) return;
     this.raiz.hidden = true;
-    this.aoMudar(false);
-    if (this.origem?.isConnected) this.origem.focus({ preventScroll: true });
+    if (this.origem?.isConnected && this.origem.offsetParent) this.origem.focus({ preventScroll: true });
+    this.aoFechar(calado === true);
   }
-}
-
-/** Mostra o código do contêiner separado em partes, com o que cada uma quer dizer. */
-export function placaCodigo(item) {
-  const [dono, resto] = item.codigo.split(' ');
-  const [serie, digito] = resto.split('-');
-  const caixa = el('div', 'codigo');
-  for (const [valor, rotulo] of [[dono, 'dono'], [serie, 'série'], [digito, 'dígito']]) {
-    const p = el('div');
-    p.append(el('b', '', valor), el('span', '', rotulo));
-    caixa.append(p);
-  }
-  const lugar = el('p', 'lugar', item.lugar);
-  const dica = el('p', 'dica', 'O último dígito é calculado a partir dos outros. Se alguém errar um número, a conta não fecha.');
-  const tudo = el('div');
-  tudo.append(caixa, lugar, dica);
-  tudo.atualizar = () => { if (lugar.textContent !== item.lugar) lugar.textContent = item.lugar; };
-  return tudo;
-}
-
-export function placaNumeros(pares) {
-  const caixa = el('div', 'codigo numeros');
-  const valores = pares.map(([rotulo]) => {
-    const p = el('div'), b = el('b', '', '…');
-    p.append(b, el('span', '', rotulo));
-    caixa.append(p);
-    return b;
-  });
-  caixa.atualizar = () => pares.forEach(([, ler], i) => { valores[i].textContent = ler(); });
-  caixa.atualizar();
-  return caixa;
 }

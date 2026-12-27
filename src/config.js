@@ -23,13 +23,15 @@ export const NAVIO = {
 export const PORTEINER = {
   baias: [1, 4, 7],                          // baia do navio onde cada um começa
   grupos: [[1, 0, 2], [4, 3, 5], [7, 6]],    // baias que cada um descarrega, em ordem
+  distancia: 22,                             // folga mínima entre dois guindastes
   zMar: -4, zTerra: -30,                     // trilhos
   vigaY: 34,                                 // altura da viga acima do cais
   alturaSegura: 28.6,                        // topo do contêiner ao cruzar o navio
 };
 
 // Circuito dos caminhões: um retângulo de cantos redondos
-export const PISTA = { x: 98, raio: 14, zCais: -17, zPatio: -57 };
+// A carreta de estrada usa outra faixa (zExterna), por fora do circuito.
+export const PISTA = { x: 98, raio: 14, zCais: -17, zPatio: -53, zExterna: -57 };
 
 export const PATIO = {
   baias: 14, fileiras: 6, camadas: 4,
@@ -37,7 +39,15 @@ export const PATIO = {
   fundos: [-88, -113],       // início dos blocos de trás, só cenário
 };
 
-export const ARMAZEM = { x: 192, z: -66, largura: 78, fundo: 44, altura: 13 };
+export const ARMAZEM = {
+  x: 192, z: -66, largura: 78, fundo: 44, altura: 13,
+  piso: 4.3,                 // altura do piso interno, na altura da carroceria
+  doca: (i) => 159.5 + i * 9.3,
+  docaDaCarga: 3,            // onde encosta a carga acompanhada
+};
+
+// Portaria de saída, por onde a carreta deixa o terminal
+export const PORTARIA = { x: 128, z: -33 };
 
 export const CORES = {
   canal: '#1F4A47',

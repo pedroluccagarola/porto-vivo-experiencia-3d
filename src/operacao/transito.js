@@ -3,6 +3,16 @@ import { PRANCHA_Y } from '../modelos/caminhao.js';
 
 const VEL = 9, ACEL = 2.6, DISTANCIA = 23;
 
+/** Onde ficam o cavalo e a prancha quando a frente do caminhão está em s. */
+export function calcularPose(ponto, s) {
+  const f = ponto(s - 0.6), t = ponto(s - 3.6);
+  const a = ponto(s - MEIO_PRANCHA + 6), b = ponto(s - MEIO_PRANCHA - 6);
+  return {
+    cavalo: { x: (f.x + t.x) / 2, z: (f.z + t.z) / 2, giro: Math.atan2(t.z - f.z, f.x - t.x) },
+    prancha: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, giro: Math.atan2(b.z - a.z, a.x - b.x) },
+  };
+}
+
 export class Caminhao {
   constructor(s) {
     this.s = s; this.v = 0;
@@ -15,14 +25,7 @@ export class Caminhao {
   get parado() { return this.parada !== null && this.v === 0 && Math.abs(this.faltam()) < 0.01; }
   faltam() { let d = (this.parada - this.s) % VOLTA; if (d < -0.005) d += VOLTA; return d; }
 
-  calcularPose() {
-    const f = ponto(this.s - 0.6), t = ponto(this.s - 3.6);        // cavalo
-    const a = ponto(this.s - MEIO_PRANCHA + 6), b = ponto(this.s - MEIO_PRANCHA - 6); // prancha
-    this.pose = {
-      cavalo: { x: (f.x + t.x) / 2, z: (f.z + t.z) / 2, giro: Math.atan2(t.z - f.z, f.x - t.x) },
-      prancha: { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, giro: Math.atan2(b.z - a.z, a.x - b.x) },
-    };
-  }
+  calcularPose() { this.pose = calcularPose(ponto, this.s); }
 }
 
 export class Transito {
